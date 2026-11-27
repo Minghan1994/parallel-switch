@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Front / Parallel</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #000; font-family: system-ui, sans-serif; overflow: hidden; }
+  canvas { display: block; }
+  .switch {
+    position: fixed; top: 24px; left: 50%; transform: translateX(-50%); z-index: 1;
+    display: flex; padding: 4px; gap: 4px; background: #16161a; border: 1px solid #ffffff1a; border-radius: 999px;
+  }
+  .switch button {
+    font: inherit; font-size: 14px; padding: 8px 18px; border: 0; border-radius: 999px;
+    background: transparent; color: #999; cursor: pointer;
+  }
+  .switch button[aria-pressed="true"] { background: #f2f2f2; color: #111; }
+  .switch button:focus-visible { outline: 2px solid #f2f2f2; outline-offset: 2px; }
+  #status { position: fixed; inset: 0; display: grid; place-items: center; color: #777; font-size: 14px; }
+  #status.error { color: #e88; padding: 0 24px; text-align: center; }
+  #status[hidden] { display: none; }
+</style>
+<script type="importmap">
+{ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.172.0/build/three.module.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.172.0/examples/jsm/",
+  "three-mesh-bvh": "https://cdn.jsdelivr.net/npm/three-mesh-bvh@0.9.18/src/index.js",
+  "three-bvh-csg": "https://cdn.jsdelivr.net/npm/three-bvh-csg@0.0.19/src/index.js"
+} }
+</script>
+</head>
+<body>
+  <div class="switch" role="group" aria-label="View">
+    <button data-view="front" aria-pressed="true">Front</button>
+    <button data-view="parallel" aria-pressed="false">Parallel</button>
+  </div>
+  <div id="status" role="status">Loading…</div>
+
+<script type="module" src="src/main.js"></script>
+</body>
+</html>
