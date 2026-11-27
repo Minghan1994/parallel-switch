@@ -14,6 +14,7 @@ export const LOOK = {
   // see floor all the way down to the bottom edge of the screen
   camDistance: 60,
   viewHalfHeight: 1.65,      // half-height of the view in metres at zoom 1
+  viewMinHalfWidth: 0.85,    // portrait screens zoom out so the 1.2 m machine keeps a margin either side
   // black distance fog, in metres beyond the look-at point: the floor fades into the night instead of ending
   // in a hard horizon line behind the machine when Front is tilted
   fog: { start: 3, end: 14 },

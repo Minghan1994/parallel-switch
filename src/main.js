@@ -69,7 +69,7 @@ async function start() {
 
   let sceneDirty = true;
   function resize() {
-    const a = innerWidth / innerHeight, h = LOOK.viewHalfHeight;
+    const a = innerWidth / innerHeight, h = Math.max(LOOK.viewHalfHeight, LOOK.viewMinHalfWidth / a);
     Object.assign(camera, { left: -h * a, right: h * a, top: h, bottom: -h });
     renderer.setSize(innerWidth, innerHeight);
     post.setSize(innerWidth, innerHeight);
