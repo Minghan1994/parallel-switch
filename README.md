@@ -3,6 +3,8 @@
 A night scene of a Japanese vending machine in three.js, with an orthographic camera that switches between a
 flat Front elevation and a 45° Parallel (axonometric) view.
 
+**Live demo:** https://minghan1994.github.io/parallel-switch/
+
 | Front | Parallel |
 |---|---|
 | ![Front view](docs/front.jpg) | ![Parallel view](docs/parallel.jpg) |
