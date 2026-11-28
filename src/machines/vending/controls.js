@@ -1,9 +1,9 @@
 // Right-hand control column (screen, keypad, card reader, coins) and the pickup bin.
 import * as THREE from 'three';
-import { std, box, rbox } from '../materials.js';
-import { crop, printed } from '../textures.js';
-import { LOOK } from '../config.js';
-import { X, Y, L, ZF } from '../layout.js';
+import { std, box, rbox } from '../../materials.js';
+import { crop, printed } from '../../textures.js';
+import { LOOK } from '../../config.js';
+import { X, Y, L, ZF } from './layout.js';
 
 const LEGENDS = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '*', '0', '#', '↩', '', '✓'];
 

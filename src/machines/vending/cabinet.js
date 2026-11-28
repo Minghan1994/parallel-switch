@@ -1,14 +1,14 @@
 // The recessed glass cabinet: light-box back wall, frame, glass, shelves with price rails, products, and the
 // per-shelf LED strips.
 import * as THREE from 'three';
-import { std, box, rbox } from '../materials.js';
-import { crop, printed } from '../textures.js';
-import { COLD, HOT, LOOK } from '../config.js';
+import { std, box, rbox } from '../../materials.js';
+import { crop, printed } from '../../textures.js';
+import { COLD, HOT, LOOK } from '../../config.js';
 import { ROWS } from './catalog.js';
 import {
   Y, ZF, GX, GY, GW, GH, T, backZ, glassTop, glassBottom, GLASS_Z, GLASS_TOP_PX, GLASS_BOTTOM_PX, HOT_SPLIT_PX,
   colX, railH, railZ, railD,
-} from '../layout.js';
+} from './layout.js';
 
 const FZ = ZF - 0.006;               // frame lining the opening, flush with the front
 const shelfD = railZ - railD / 2 - backZ - 0.002;
@@ -122,7 +122,7 @@ function shelves(ctx) {
 
 // per-shelf LED strips, top-down: each sits tucked behind the price rail of the shelf above (the top row's
 // behind the glass frame), so it's hidden from the front and washes down over that row's samples
-function shelfLights({ add, mat, root }) {
+function shelfLights({ add, mat, light: addLight }) {
   ROWS.forEach((row, ri) => {
     const y = ri === 0 ? glassTop - T / 2 : Y(ROWS[ri - 1].rail);
     const z = ri === 0 ? ZF - 0.02 : railZ - railD / 2 - 0.005;
@@ -130,7 +130,7 @@ function shelfLights({ add, mat, root }) {
     const light = new THREE.RectAreaLight(row.hot ? HOT : COLD, LOOK.display.shelfStrip, GW - 2 * T, 0.03);
     light.position.set(GX, y - 0.004, z);
     light.lookAt(GX, Y(row.rail), backZ + 0.02);       // down and slightly back onto the row
-    root.add(light);
+    addLight(light);
   });
 }
 

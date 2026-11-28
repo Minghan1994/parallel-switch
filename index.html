@@ -11,6 +11,11 @@
     position: fixed; top: calc(24px + env(safe-area-inset-top)); left: 50%; transform: translateX(-50%); z-index: 1;
     display: flex; padding: 4px; gap: 4px; background: #16161a; border: 1px solid #ffffff1a; border-radius: 999px;
   }
+  .switch.machine { left: calc(20px + env(safe-area-inset-left)); transform: none; }
+  /* narrow screens: the centred view switch would run into it, so it moves to the top right */
+  @media (max-width: 560px) { .switch.view { left: auto; right: calc(20px + env(safe-area-inset-right)); transform: none; } }
+  .switch.machine button { display: grid; place-items: center; padding: 6px 16px; }
+  .switch svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
   .switch button {
     font: inherit; font-size: 14px; min-height: 36px; padding: 8px 18px; border: 0; border-radius: 999px;
     background: transparent; color: #999; cursor: pointer;
@@ -32,9 +37,17 @@
 </script>
 </head>
 <body>
-  <div class="switch" role="group" aria-label="View">
+  <div class="switch view" role="group" aria-label="View">
     <button data-view="front" aria-pressed="true">Front</button>
     <button data-view="parallel" aria-pressed="false">Parallel</button>
+  </div>
+  <div class="switch machine" role="group" aria-label="Machine">
+    <button data-machine="vending" aria-pressed="true" aria-label="Vending machine" title="Vending machine">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="2.5" width="16" height="19" rx="2"/><rect x="6.5" y="5" width="8" height="10" rx="0.5"/><path d="M6.5 8.5h8M6.5 12h8M17.5 5.5v3M17.5 11v1.5M7.5 18.5h6"/></svg>
+    </button>
+    <button data-machine="crane" aria-pressed="false" aria-label="Claw crane" title="Claw crane">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 3h16M12 3v5"/><rect x="9.5" y="8" width="5" height="3" rx="1"/><path d="M10.5 11 7 15l2.5 4M13.5 11l3.5 4-2.5 4M12 11v6"/><path d="M5 21.5h14"/></svg>
+    </button>
   </div>
   <div id="status" role="status">Loading…</div>
 

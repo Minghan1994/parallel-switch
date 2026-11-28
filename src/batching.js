@@ -6,10 +6,11 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 
 const KEEP = ['position', 'normal', 'uv'];
 
-export function batchStatic(scene) {
-  scene.updateMatrixWorld(true);
+export function batchStatic(root) {
+  root.updateMatrixWorld(true);
+  const toRoot = root.matrixWorld.clone().invert(), m4 = new THREE.Matrix4();
   const groups = new Map();
-  scene.traverse(o => {
+  root.traverse(o => {
     if (!o.isMesh || o.userData.noBatch || Array.isArray(o.material) || o.material.transparent) return;
     const key = o.material.uuid + (o.castShadow ? ':c' : '') + (o.receiveShadow ? ':r' : '');
     if (!groups.has(key)) groups.set(key, []);
@@ -21,7 +22,7 @@ export function batchStatic(scene) {
       const g = o.geometry.index ? o.geometry.toNonIndexed() : o.geometry.clone();
       for (const k of Object.keys(g.attributes)) if (!KEEP.includes(k)) g.deleteAttribute(k);
       g.clearGroups();
-      return g.applyMatrix4(o.matrixWorld);
+      return g.applyMatrix4(m4.multiplyMatrices(toRoot, o.matrixWorld));
     });
     const merged = mergeGeometries(geos);
     geos.forEach(g => g.dispose());
@@ -29,6 +30,6 @@ export function batchStatic(scene) {
     const m = new THREE.Mesh(merged, list[0].material);
     m.castShadow = list[0].castShadow; m.receiveShadow = list[0].receiveShadow;
     for (const o of list) { o.removeFromParent(); o.geometry.dispose(); }
-    scene.add(m);
+    root.add(m);
   }
 }
