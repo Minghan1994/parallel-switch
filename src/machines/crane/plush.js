@@ -12,7 +12,7 @@ const PINK = 0xf2a3b0, INK = 0x3b2418;        // blush, inner ears and pads; eye
 // noise pattern cuts away more of each layer until only strand tips remain. That gives the soft, fuzzy
 // silhouette a plain surface can't. One instanced draw per colour; strands live in 3D (object-space) cells,
 // so there are no UV seams on the spheres.
-// the two bears that move are redrawn every frame of a play, where each layer cost ~0.7 ms: they get fewer
+// the bear that moves is redrawn every frame of a play, where each layer cost ~0.7 ms: it gets fewer
 const LOOSE_SHELLS = 10;
 const SHELLS = 28, FUR_LEN = 0.0045, STRAND = 0.0007;   // short, dense pile, like minky plush
 const TUFT = 0.006;    // size of the bunches the pile clumps into

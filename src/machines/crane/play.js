@@ -103,6 +103,12 @@ export function createCranePlay({ claw, prize }) {
       t0 = now;
       hold = holdAt;
     },
+    // jump to the end: everything back at rest, active goes false
+    stop() {
+      if (!play.active) return;
+      hold = T.end;
+      play.update(0);
+    },
     // pose everything for time now; after the end, the rest pose once more and active goes false
     update(now) {
       if (!play.active) return;

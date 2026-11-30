@@ -39,7 +39,9 @@ export const SHEET = {
   sPlay: [852, 844, 292, 168, 'crane2'], sHowtoCard: [634, 668, 464, 168, 'crane2'], sHowto: [12, 856, 304, 144, 'crane2'], sDots: [1172, 192, 188, 140, 'crane2'],
 };
 const SOURCES = { sheet: 'textures/sheet.webp', stk: 'textures/stickers.webp', crane: 'textures/crane.webp', crane2: 'textures/crane-stickers.webp',
-  posterLine: 'textures/crane-poster-line.webp', posterNeon: 'textures/crane-poster-neon.webp' };
+  posterNeon: 'textures/crane-poster-neon.webp',
+  // the line-art poster only shows with ?bg=line (see crane/cabinet.js), so only fetched then
+  ...(new URLSearchParams(location.search).get('bg') === 'line' && { posterLine: 'textures/crane-poster-line.webp' }) };
 const images = {};
 
 export async function loadSheets() {

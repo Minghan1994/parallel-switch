@@ -72,7 +72,7 @@ async function start() {
   for (const r of machines.crane.play.movers) r.traverse(o => o.layers.set(1));
   scene.traverse(o => {
     if (o.isLight) o.layers.enableAll();
-    else if (o.material?.transparent && o.layers.mask === 1) o.layers.set(2);
+    else if (o.material && [].concat(o.material).some(m => m.transparent) && o.layers.mask === 1) o.layers.set(2);
   });
   const startView = pick('view', VIEWS, 'front');            // ?view=parallel
   let machine = pick('machine', BUILDERS, 'vending');        // ?machine=crane
@@ -113,6 +113,7 @@ async function start() {
     for (const m of Object.values(machines)) m.setActive(m.name === name);
     post.setBloom(...(LOOK.bloom[name] ?? [LOOK.bloom.strength]));
     playEl.hidden = !machines[name].play;
+    if (name !== 'crane') machines.crane.play.stop();   // hidden: no point drawing the rest of it
     renderer.shadowMap.needsUpdate = true;
     sceneDirty = true;
   }
@@ -162,7 +163,8 @@ async function start() {
     viewButtons.forEach(x => x.setAttribute('aria-pressed', x === b));
   }));
   playButton.addEventListener('click', () => machines.crane.play.start(performance.now()));
-  if (params.has('playAt')) machines.crane.play.start(0, +params.get('playAt'));   // debug: ?playAt=6.4 freezes the play there
+  const playAt = Number(params.get('playAt') ?? NaN);
+  if (Number.isFinite(playAt)) machines.crane.play.start(0, playAt);   // debug: ?playAt=6.4 freezes the play there
   const machineButtons = document.querySelectorAll('[data-machine]');
   machineButtons.forEach(x => x.setAttribute('aria-pressed', x.dataset.machine === machine));
   machineButtons.forEach(b => b.addEventListener('click', () => {
