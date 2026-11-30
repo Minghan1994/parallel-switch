@@ -1,19 +1,20 @@
-// Entry point: renderer, scene assembly, render loop, view buttons.
+// Entry point: renderer, scene assembly, render loop, view and machine buttons.
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { LOOK, VIEWS } from './config.js';
 import { loadSheets } from './textures.js';
-import { createMaterials, makeAdder } from './materials.js';
-import { buildBody, buildFeet } from './machine/body.js';
-import { buildCabinet } from './machine/cabinet.js';
-import { buildControls } from './machine/controls.js';
-import { buildDecals } from './machine/decals.js';
-import { buildLights } from './lighting.js';
+import { createMachine } from './machines/machine.js';
+import { buildVending } from './machines/vending/index.js';
+import { buildCrane } from './machines/crane/index.js';
+import { buildSharedLights } from './lighting.js';
 import { buildGround } from './ground.js';
 import { batchStatic } from './batching.js';
 import { createPost } from './post.js';
 import { createViewController } from './views.js';
 
+const BUILDERS = { vending: buildVending, crane: buildCrane };
+const params = new URLSearchParams(location.search);
+const pick = (key, options, fallback) => params.get(key) in options ? params.get(key) : fallback;
 const statusEl = document.getElementById('status');
 const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
 
@@ -51,22 +52,33 @@ async function start() {
   const floorLights = new THREE.Group();   // first child: the floor shader relies on these lights coming first
   scene.add(floorLights);
 
-  const ctx = { root: scene, add: makeAdder(scene), mat: createMaterials() };
-  buildBody(ctx);
-  buildFeet(ctx);
-  buildCabinet(ctx);
-  buildControls(ctx);
-  buildDecals(ctx);
-  const outLights = buildLights(scene, floorLights);
+  const machineLights = new THREE.Group();
+  scene.add(machineLights);
+  const machines = {};
+  for (const [name, build] of Object.entries(BUILDERS)) {
+    const m = machines[name] = createMachine(name, scene, floorLights, machineLights);
+    m.play = build(m.ctx);   // the crane returns its play controller (crane/play.js)
+    batchStatic(m.group);
+  }
+  buildSharedLights(scene);
+  const outLights = Object.values(machines).flatMap(m => m.outLights);
   const { floor, grid } = buildGround(scene, outLights);
-  batchStatic(scene);
 
   const camera = new THREE.OrthographicCamera(-1, 1, 1, -1, 0.1, LOOK.camDistance + 60);
   const target = new THREE.Vector3();
   const post = createPost(renderer, scene, camera);
-  const startView = new URLSearchParams(location.search).get('view') in VIEWS ? new URLSearchParams(location.search).get('view') : 'front';   // ?view=parallel opens in Parallel
+  // layers for post.js's split render: 1 = what the play moves, 2 = see-through (drawn after it, over it);
+  // lights on every layer, or a layer-filtered render would see a different set and recompile every shader
+  for (const r of machines.crane.play.movers) r.traverse(o => o.layers.set(1));
+  scene.traverse(o => {
+    if (o.isLight) o.layers.enableAll();
+    else if (o.material && [].concat(o.material).some(m => m.transparent) && o.layers.mask === 1) o.layers.set(2);
+  });
+  const startView = pick('view', VIEWS, 'front');            // ?view=parallel
+  let machine = pick('machine', BUILDERS, 'vending');        // ?machine=crane
   const views = createViewController(VIEWS[startView], () => reducedMotion.matches ? 0 : LOOK.transitionMs);
 
+  const playEl = document.querySelector('.switch.play'), playButton = playEl.querySelector('button');
   let sceneDirty = true;
   function resize() {
     const a = innerWidth / innerHeight, h = Math.max(LOOK.viewHalfHeight, LOOK.viewMinHalfWidth / a);
@@ -77,18 +89,48 @@ async function start() {
   }
 
   function applyPose(v) {
+    // how far the camera has tilted from Front towards Parallel: blends in the per-machine Parallel tweaks
+    const k = THREE.MathUtils.clamp((v.el - VIEWS.front.el) / (VIEWS.parallel.el - VIEWS.front.el), 0, 1);
     target.set(...v.t);
+    const pt = LOOK.parallelTarget[machine];
+    if (pt) target.lerp(new THREE.Vector3(...pt).sub(new THREE.Vector3(...VIEWS.parallel.t)).add(target), k);
     const r = LOOK.camDistance;
     camera.position.set(
       target.x + r * Math.sin(v.az) * Math.cos(v.el),
       target.y + r * Math.sin(v.el),
       target.z + r * Math.cos(v.az) * Math.cos(v.el));
     camera.lookAt(target);
-    camera.zoom = v.zoom;
+    // per-machine Parallel zoom. Landscape only: portrait screens already zoom out to fit the width
+    camera.zoom = v.zoom * THREE.MathUtils.lerp(1, innerWidth >= innerHeight ? LOOK.parallelZoom[machine] ?? 1 : 1, k);
     camera.updateProjectionMatrix();
     grid.material.opacity = v.grid;
     floor.material.roughness = v.rough;   // soft reflection in Front (grazing angle mirrors hard), punchy in Parallel
-    for (const l of outLights) l.intensity = v.spill;
+    for (const m of Object.values(machines)) m.applySpill(v.spill);
+  }
+
+  function showMachine(name) {
+    machine = name;
+    for (const m of Object.values(machines)) m.setActive(m.name === name);
+    post.setBloom(...(LOOK.bloom[name] ?? [LOOK.bloom.strength]));
+    playEl.hidden = !machines[name].play;
+    if (name !== 'crane') machines.crane.play.stop();   // hidden: no point drawing the rest of it
+    renderer.shadowMap.needsUpdate = true;
+    sceneDirty = true;
+  }
+  // render once with every machine shown, so each one's shaders are compiled and its textures uploaded
+  // now, not on the first switch (that froze for ~2 s). compile() alone doesn't upload textures.
+  for (const m of Object.values(machines)) m.setActive(true);
+  applyPose(views.sample(0).pose);
+  post.renderScene();
+  showMachine(machine);
+
+  // switching machines dips to black and back; the swap happens at the darkest point
+  let fadeT0 = -Infinity, pending = null;
+  function fadeLevel(now) {
+    const f = Math.min(1, (now - fadeT0) / LOOK.machineFadeMs);
+    if (pending && f >= 0.5) { showMachine(pending); pending = null; }
+    const k = Math.abs(1 - 2 * f);
+    return k * k * (3 - 2 * k);
   }
 
   document.body.appendChild(renderer.domElement);
@@ -96,22 +138,42 @@ async function start() {
   resize();
 
   renderer.setAnimationLoop(now => {
+    const fade = fadeLevel(now);
     const { pose, moving } = views.sample(now);
-    if (moving || sceneDirty) {           // the frame that lands on the end pose renders too
+    const play = machines.crane.play, playing = play.active;
+    if (moving || sceneDirty || playing) {   // the frame that lands on the end pose renders too
+      // a full frame takes ~0.1-0.2 s on an M1 (the plush fur, the area lights). While only the claw and bear
+      // move, the rest is drawn once and reused (post.js)
+      post.setSplit(playing && !moving && !sceneDirty);
       applyPose(pose);
+      play.update(now);
       post.renderScene();
       sceneDirty = moving;
     }
-    post.present(now);
+    playButton.disabled = play.active;
+    post.present(now, fade);
     statusEl.hidden = true;
   });
 
-  const buttons = document.querySelectorAll('.switch button');
-  buttons.forEach(x => x.setAttribute('aria-pressed', x.dataset.view === startView));
-  buttons.forEach(b => b.addEventListener('click', () => {
+  const viewButtons = document.querySelectorAll('[data-view]');
+  viewButtons.forEach(x => x.setAttribute('aria-pressed', x.dataset.view === startView));
+  viewButtons.forEach(b => b.addEventListener('click', () => {
     views.go(VIEWS[b.dataset.view], performance.now());
     sceneDirty = true;
-    buttons.forEach(x => x.setAttribute('aria-pressed', x === b));
+    viewButtons.forEach(x => x.setAttribute('aria-pressed', x === b));
+  }));
+  playButton.addEventListener('click', () => machines.crane.play.start(performance.now()));
+  const playAt = Number(params.get('playAt') ?? NaN);
+  if (Number.isFinite(playAt)) machines.crane.play.start(0, playAt);   // debug: ?playAt=6.4 freezes the play there
+  const machineButtons = document.querySelectorAll('[data-machine]');
+  machineButtons.forEach(x => x.setAttribute('aria-pressed', x.dataset.machine === machine));
+  machineButtons.forEach(b => b.addEventListener('click', () => {
+    const name = b.dataset.machine;
+    machineButtons.forEach(x => x.setAttribute('aria-pressed', x === b));
+    if (name === (pending ?? machine)) return;
+    if (reducedMotion.matches) { showMachine(name); return; }
+    if (!pending) fadeT0 = performance.now();   // a second click mid-fade just changes the destination
+    pending = name;
   }));
 }
 

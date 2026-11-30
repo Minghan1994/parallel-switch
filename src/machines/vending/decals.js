@@ -1,8 +1,8 @@
 // Stickers on the side panel, glass and lower front, plus the printed vent panels.
 import * as THREE from 'three';
-import { std } from '../materials.js';
-import { crop } from '../textures.js';
-import { X, Y, FEET, W, ZF, GX, GW, T, glassTop, hotTop, GLASS_Z, colX } from '../layout.js';
+import { std } from '../../materials.js';
+import { crop } from '../../textures.js';
+import { X, Y, FEET, W, ZF, GX, GW, T, glassTop, hotTop, GLASS_Z, colX } from './layout.js';
 
 const SX = W / 2 + 0.001;            // right side panel (the one Parallel shows)
 const GZ = GLASS_Z + 0.001;          // outside of the glass pane

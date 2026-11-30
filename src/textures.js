@@ -21,8 +21,25 @@ export const SHEET = {
   recycle: [32, 646, 104, 106, 'stk'], trash: [150, 646, 104, 106, 'stk'],
   pickup: [776, 610, 228, 142, 'stk'], logo: [1030, 602, 464, 152, 'stk'], bear: [1368, 284, 158, 168, 'stk'],
   perforated: [462, 766, 200, 174, 'stk'], louver: [672, 766, 208, 174, 'stk'],
+  // textures/crane.webp: neon signs for the crane (padded a few px so the glow isn't clipped)
+  cLogo: [28, 2, 950, 176, 'crane'], cHowto: [10, 178, 648, 264, 'crane'], cCaution: [658, 178, 576, 264, 'crane'],
+  cPlay: [18, 442, 256, 132, 'crane'], cPrize: [566, 442, 288, 132, 'crane'], cLimited: [10, 570, 328, 124, 'crane'],
+  cPopular: [1238, 570, 292, 120, 'crane'], cBear: [1258, 446, 140, 124, 'crane'], cBunny: [1398, 442, 128, 132, 'crane'],
+  cHeart: [1134, 450, 120, 112, 'crane'], cSparkle: [1006, 454, 132, 112, 'crane'],
+  // textures/crane-stickers.webp: white-edged die-cut stickers
+  sBanner: [12, 672, 616, 176, 'crane2'], sLogo: [10, 14, 528, 180, 'crane2'], sBear: [28, 344, 204, 168, 'crane2'], sBunny: [232, 332, 172, 180, 'crane2'],
+  sCat: [404, 352, 184, 156, 'crane2'], sPenguin: [584, 344, 176, 152, 'crane2'], sChick: [756, 344, 172, 152, 'crane2'],
+  sStar: [922, 342, 144, 156, 'crane2'], sHeart: [1074, 368, 132, 108, 'crane2'], sPixelHeart: [1204, 368, 136, 120, 'crane2'],
+  sPlanet: [1332, 352, 184, 144, 'crane2'], sShooting: [20, 512, 252, 152, 'crane2'], sCloud: [280, 512, 208, 140, 'crane2'],
+  sFuji: [484, 496, 256, 160, 'crane2'], sSakura: [737, 504, 170, 152, 'crane2'], sCity: [1054, 474, 460, 188, 'crane2'],
+  sSparkles: [540, 16, 184, 172, 'crane2'], sGift: [1336, 844, 192, 168, 'crane2'], sClaw: [1344, 16, 180, 172, 'crane2'],
+  // textures/crane-poster-neon.webp: the crane's back wall art (whole image)
+  cPosterNeon: [0, 0, 1254, 1254, 'posterNeon'],
+  sChevron: [736, 60, 176, 100, 'crane2'], sStripes: [916, 80, 192, 72, 'crane2'],
+  sPlay: [852, 844, 292, 168, 'crane2'], sHowtoCard: [634, 668, 464, 168, 'crane2'], sHowto: [12, 856, 304, 144, 'crane2'], sDots: [1172, 192, 188, 140, 'crane2'],
 };
-const SOURCES = { sheet: 'textures/sheet.webp', stk: 'textures/stickers.webp' };
+const SOURCES = { sheet: 'textures/sheet.webp', stk: 'textures/stickers.webp', crane: 'textures/crane.webp', crane2: 'textures/crane-stickers.webp',
+  posterNeon: 'textures/crane-poster-neon.webp' };
 const images = {};
 
 export async function loadSheets() {
@@ -49,6 +66,20 @@ function cutout(ctx, w, h) {
     if (x < w - 1) st.push(p + 1);
     if (p >= w) st.push(p - w);
     if (p < w * (h - 1)) st.push(p + w);
+  }
+  // then drop slivers of neighbouring stickers: small kept islands that touch the crop border
+  for (let b = 0; b < w * h; b++) {
+    const x0 = b % w, y0 = (b - x0) / w;
+    if (seen[b] || (x0 > 0 && x0 < w - 1 && y0 > 0 && y0 < h - 1)) continue;
+    const island = [], q = [b];
+    seen[b] = 2;
+    while (q.length) {
+      const p = q.pop(), x = p % w;
+      island.push(p);
+      for (const n of [x > 0 ? p - 1 : -1, x < w - 1 ? p + 1 : -1, p - w, p + w])
+        if (n >= 0 && n < w * h && !seen[n]) { seen[n] = 2; q.push(n); }
+    }
+    if (island.length < w * h * 0.03) for (const p of island) d[p * 4 + 3] = 0;
   }
   ctx.putImageData(im, 0, 0);
 }

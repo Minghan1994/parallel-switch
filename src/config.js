@@ -32,10 +32,16 @@ export const LOOK = {
   faceFill: 0.12,            // cold fill on the machine's face
   moon: 0.04,
   lamp: 6.5,                 // off-screen street lamp
-  bloom: { strength: 0.35, radius: 0, threshold: 0.9 },   // radius 0: tight glow; wider spreads the display into a disc
+  bloom: { strength: 0.35, radius: 0, threshold: 0.9, crane: [0.16, 0.35] },   // crane: [strength, radius], a softer, smoother halo for the neon (radius 0 builds it from the half-res mip, which frays thin tubes)   // radius 0: tight glow; wider spreads the display into a disc
   vignette: { edge: 0.65, from: 0.55, to: 1.25 },        // brightness at the corners; falloff start / end radius
   grain: 0.07,
+
   transitionMs: 1200,
+  machineFadeMs: 500,        // dip to black when switching machines
+  parallelZoom: { crane: 1.3 },   // per machine: extra zoom in Parallel (the slim crane looked small there)
+  // per machine: Parallel look-at point, when the view's own (set for the vending machine) leaves it off-centre.
+  // The crane sits at the origin; this puts it mid-screen (the old point framed it right of centre, cut off on phones)
+  parallelTarget: { crane: [0.05, 0.95, 0.05] },
 };
 
 // Camera poses. Every numeric field (and each element of an array field) is interpolated during a transition.
