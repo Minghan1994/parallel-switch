@@ -70,11 +70,11 @@ function laserFoil(art) {
 }
 
 function walls({ add, mat }) {
-  // back wall: a black panel with a backlit poster, full height and centred (the posters are black-ground,
-  // so the panel carries on from their edges). ?bg=line picks the line-art one; the neon one by default.
+  // back wall: a black panel with a backlit poster, full height and centred (the poster is black-ground,
+  // so the panel carries on from its edges)
   const back = add(new THREE.PlaneGeometry(IN_W, CAB_H), std({ color: 0x08080a, roughness: 0.7 }), 0, LOWER_TOP + CAB_H / 2, -D / 2 + 0.021);
   back.castShadow = false;
-  const posterArt = crop(new URLSearchParams(location.search).get('bg') === 'line' ? 'cPosterLine' : 'cPosterNeon');
+  const posterArt = crop('cPosterNeon');
   const ph = Math.min(CAB_H, IN_W / posterArt.userData.aspect), pw = ph * posterArt.userData.aspect;   // fit inside the panel
   const poster = add(new THREE.PlaneGeometry(pw, ph), std({ color: 0xffffff, map: posterArt, roughness: 0.6,
     emissive: 0xffffff, emissiveMap: posterArt, emissiveIntensity: 0.7 }), 0, LOWER_TOP + CAB_H / 2, -D / 2 + 0.022);

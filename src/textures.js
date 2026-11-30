@@ -33,15 +33,13 @@ export const SHEET = {
   sPlanet: [1332, 352, 184, 144, 'crane2'], sShooting: [20, 512, 252, 152, 'crane2'], sCloud: [280, 512, 208, 140, 'crane2'],
   sFuji: [484, 496, 256, 160, 'crane2'], sSakura: [737, 504, 170, 152, 'crane2'], sCity: [1054, 474, 460, 188, 'crane2'],
   sSparkles: [540, 16, 184, 172, 'crane2'], sGift: [1336, 844, 192, 168, 'crane2'], sClaw: [1344, 16, 180, 172, 'crane2'],
-  // textures/crane-poster-*.webp: the crane's back wall art (whole image)
-  cPosterLine: [0, 0, 1024, 1536, 'posterLine'], cPosterNeon: [0, 0, 1254, 1254, 'posterNeon'],
+  // textures/crane-poster-neon.webp: the crane's back wall art (whole image)
+  cPosterNeon: [0, 0, 1254, 1254, 'posterNeon'],
   sChevron: [736, 60, 176, 100, 'crane2'], sStripes: [916, 80, 192, 72, 'crane2'],
   sPlay: [852, 844, 292, 168, 'crane2'], sHowtoCard: [634, 668, 464, 168, 'crane2'], sHowto: [12, 856, 304, 144, 'crane2'], sDots: [1172, 192, 188, 140, 'crane2'],
 };
 const SOURCES = { sheet: 'textures/sheet.webp', stk: 'textures/stickers.webp', crane: 'textures/crane.webp', crane2: 'textures/crane-stickers.webp',
-  posterNeon: 'textures/crane-poster-neon.webp',
-  // the line-art poster only shows with ?bg=line (see crane/cabinet.js), so only fetched then
-  ...(new URLSearchParams(location.search).get('bg') === 'line' && { posterLine: 'textures/crane-poster-line.webp' }) };
+  posterNeon: 'textures/crane-poster-neon.webp' };
 const images = {};
 
 export async function loadSheets() {
