@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { std, box, rbox } from '../../materials.js';
 import { X, Y, W, ZF, D, LOWER_TOP, CAB_TOP, CAB_H, P, IN_W, IN_D } from './layout.js';
 import { buildPile } from './plush.js';
-import { printed } from '../../textures.js';
+import { printed, crop } from '../../textures.js';
 import { holoGlsl } from './decals.js';
 import { HOLE } from './layout.js';
 
@@ -70,13 +70,26 @@ function laserFoil(art) {
 }
 
 function walls({ add, mat }) {
-  const back = add(new THREE.PlaneGeometry(IN_W, CAB_H), mat.interior, 0, LOWER_TOP + CAB_H / 2, -D / 2 + 0.021);
+  // back wall: a black panel with a backlit poster, full height and centred (the posters are black-ground,
+  // so the panel carries on from their edges). ?bg=line picks the line-art one; the neon one by default.
+  const back = add(new THREE.PlaneGeometry(IN_W, CAB_H), std({ color: 0x08080a, roughness: 0.7 }), 0, LOWER_TOP + CAB_H / 2, -D / 2 + 0.021);
   back.castShadow = false;
-  // pit floor, in two pieces round the prize hole in the front-left corner
-  const hx = HOLE.x + HOLE.size / 2, hz = HOLE.z - HOLE.size / 2, fd = IN_D + 0.02;
-  add(box(IN_W / 2 - hx, 0.006, fd), mat.interior, (hx + IN_W / 2) / 2, LOWER_TOP + 0.003, 0);
-  add(box(hx + IN_W / 2, 0.006, hz + fd / 2), mat.interior, (hx - IN_W / 2) / 2, LOWER_TOP + 0.003, (hz - fd / 2) / 2);
-  add(box(IN_W, 0.006, IN_D + 0.02), mat.interior, 0, CAB_TOP - 0.003, 0);     // ceiling
+  const posterArt = crop(new URLSearchParams(location.search).get('bg') === 'line' ? 'cPosterLine' : 'cPosterNeon');
+  const ph = Math.min(CAB_H, IN_W / posterArt.userData.aspect), pw = ph * posterArt.userData.aspect;   // fit inside the panel
+  const poster = add(new THREE.PlaneGeometry(pw, ph), std({ color: 0xffffff, map: posterArt, roughness: 0.6,
+    emissive: 0xffffff, emissiveMap: posterArt, emissiveIntensity: 0.7 }), 0, LOWER_TOP + CAB_H / 2, -D / 2 + 0.022);
+  poster.castShadow = false;
+  // pit floor, in two pieces round the prize hole in the front-left corner. Floor and ceiling run out to the
+  // side and front glass and back to the back panel (stopping at the cabinet's inner line left a gap at the glass)
+  const gx = W / 2 - 0.012, z0 = -D / 2 + 0.02, z1 = ZF - 0.012;
+  const hx = HOLE.x + HOLE.size / 2, hz = HOLE.z - HOLE.size / 2;
+  // right of the hole: to the front glass between the front posts, to the side glass behind them (the front
+  // post fills the corner, with its LED strip on the inner face: running the floor into it ate into the strip)
+  const fx = IN_W / 2, pz = ZF - P;
+  add(box(fx - hx, 0.006, z1 - z0), mat.interior, (hx + fx) / 2, LOWER_TOP + 0.003, (z0 + z1) / 2);
+  add(box(gx - fx, 0.006, pz - z0), mat.interior, (fx + gx) / 2, LOWER_TOP + 0.003, (z0 + pz) / 2);
+  add(box(hx + gx, 0.006, hz - z0), mat.interior, (hx - gx) / 2, LOWER_TOP + 0.003, (z0 + hz) / 2);
+  add(box(2 * gx, 0.006, z1 - z0), mat.interior, 0, CAB_TOP - 0.003, (z0 + z1) / 2);     // ceiling
   // white frame in the back corners
   for (const sx of [-1, 1]) add(box(0.02, CAB_H, 0.02), mat.trim, sx * (IN_W / 2 - 0.01), LOWER_TOP + CAB_H / 2, -D / 2 + 0.03);
   // Y2K lightbox across the top, just behind the glass. Unlit: it glows by itself, and the glass light sits right
@@ -88,30 +101,51 @@ function walls({ add, mat }) {
   add(box(IN_W - 0.02, 0.012, 0.03), std({ color: 0x000000, emissive: BAR, emissiveIntensity: 2.4 }), 0, CAB_TOP - 0.012, ZF - 0.05).castShadow = false;
 }
 
-// gantry: side rails front-to-back, a bridge across, the carriage, and the claw on its cable
+// gantry: side rails front-to-back, a bridge across, the carriage, and the claw on its cable.
+// The bridge slides along the rails (z), the trolley along the bridge (x), and the head (motor, hub, claw) drops
+// on its cable; those parts stay out of the static batch so play.js can move them. Returns the handles.
 function gantry({ add, mat, root }) {
   const y = CAB_TOP - 0.035, cx = X(215), cz = 0.02;
   for (const sx of [-1, 1]) add(box(0.018, 0.018, IN_D), mat.trim, sx * (IN_W / 2 - 0.012), y, 0);
-  add(box(IN_W - 0.02, 0.016, 0.03), mat.trim, 0, y - 0.012, cz);
   for (const px of [150, 432]) add(box(0.03, 0.06, 0.02), mat.black, X(px), Y(225), ZF - 0.05);   // brackets
-  add(rbox(0.165, 0.11, 0.12, 0.01), mat.carriage, cx, Y(222), cz);                               // carriage
-  add(new THREE.CylinderGeometry(0.005, 0.005, Y(250) - Y(262), 8), mat.black, cx, (Y(250) + Y(262)) / 2, cz);
-  add(new THREE.CylinderGeometry(0.02, 0.02, 0.045, 20), mat.chrome, cx, Y(272), cz);           // motor
-  add(new THREE.CylinderGeometry(0.028, 0.022, 0.025, 24), mat.chrome, cx, Y(292), cz);         // hub
+  const bridge = new THREE.Group(), trolley = new THREE.Group(), head = new THREE.Group(), claw = new THREE.Group();
+  bridge.position.z = cz;
+  trolley.position.x = cx;
+  root.add(bridge); bridge.add(trolley); trolley.add(head);
+  add(box(IN_W - 0.02, 0.016, 0.03), mat.trim, 0, y - 0.012, 0, bridge);
+  add(rbox(0.165, 0.11, 0.12, 0.01), mat.carriage, 0, Y(222), 0, trolley);                       // carriage
+  const cable = add(new THREE.CylinderGeometry(0.005, 0.005, 1, 8), mat.black, 0, 0, 0, trolley);   // unit length, see setDrop
+  add(new THREE.CylinderGeometry(0.02, 0.02, 0.045, 20), mat.chrome, 0, Y(272), 0, head);         // motor
+  add(new THREE.CylinderGeometry(0.028, 0.022, 0.025, 24), mat.chrome, 0, Y(292), 0, head);       // hub
 
-  const claw = new THREE.Group();
-  claw.position.set(cx, Y(292) - 0.01, cz);
-  // one prong in the x-y plane, then copied round the hub
+  const clawY = Y(292) - 0.01;
+  claw.position.y = clawY;
+  head.add(claw);
+  // one prong in the x-y plane, then copied round the hub; each on a hinge at the hub that swings it out or in
   const curve = new THREE.CatmullRomCurve3([[0.022, 0], [0.065, -0.03], [0.088, -0.09], [0.074, -0.15], [0.044, -0.178]]
     .map(([r, y]) => new THREE.Vector3(r, y, 0)));
-  const prong = new THREE.TubeGeometry(curve, 24, 0.0055, 8);
+  const prong = new THREE.TubeGeometry(curve, 24, 0.0055, 8), tip = curve.getPoint(1), hinges = [];
   for (let k = 0; k < 3; k++) {
-    const arm = add(prong, mat.chrome, 0, 0, 0, claw);
-    arm.rotation.y = k * Math.PI * 2 / 3 + Math.PI / 2;
-    const tip = curve.getPoint(1).applyAxisAngle(new THREE.Vector3(0, 1, 0), arm.rotation.y);
-    add(new THREE.SphereGeometry(0.008, 12, 8), mat.black, tip.x, tip.y, tip.z, claw);
+    const turn = new THREE.Group(), hinge = new THREE.Group();
+    turn.rotation.y = k * Math.PI * 2 / 3 + Math.PI / 2;
+    claw.add(turn); turn.add(hinge); hinges.push(hinge);
+    add(prong, mat.chrome, 0, 0, 0, hinge);
+    add(new THREE.SphereGeometry(0.008, 12, 8), mat.black, tip.x, tip.y, tip.z, hinge);
   }
-  root.add(claw);
+  bridge.traverse(o => { o.userData.noBatch = true; o.castShadow = false; });   // moves; shadows are drawn once (main.js)
+  // dy: how far the head hangs below its rest height (<= 0); the cable runs from the carriage down to the motor
+  const setDrop = dy => {
+    head.position.y = dy;
+    const top = Y(250), bottom = Y(262) + dy;
+    cable.scale.y = top - bottom;
+    cable.position.y = (top + bottom) / 2;
+  };
+  // a: how far each prong swings out from rest, in radians (negative closes it)
+  const setOpen = a => { for (const h of hinges) h.rotation.z = a; };
+  setDrop(0);
+  // the prong's centre line and the turns round the hub, so play.js can fit the grip to the bear
+  const prongs = { points: curve.getPoints(24), turns: [0, 1, 2].map(k => k * Math.PI * 2 / 3 + Math.PI / 2), radius: 0.0055 };
+  return { bridge, trolley, head, home: [cx, cz], clawY, setDrop, setOpen, prongs };
 }
 
 // warm panel over the pit; a weak fill from the glass so faces aren't dark; and the light the glass throws on the floor
@@ -122,7 +156,7 @@ function lights({ light }) {
   const key = new THREE.DirectionalLight(0xe6f6ff, 0.08);
   key.position.set(-2, 2.5, 4);
   light(key);
-  const top = new THREE.RectAreaLight(LIGHT, 2, IN_W, IN_D);   // 3 blew out the white back shelves
+  const top = new THREE.RectAreaLight(LIGHT, 2, IN_W, IN_D);
   top.position.set(0, CAB_TOP - 0.02, 0);
   top.lookAt(0, LOWER_TOP, 0);
   light(top);
@@ -143,27 +177,38 @@ function lights({ light }) {
 // prize drop: an opening (down the shaft to the prize door, see body.js chute) in the front-left of the pit, fenced by an acrylic guard on its two inner sides
 // (the glass front and left side close the other two). Prizes dropped here come out of the PRIZE OUT flap.
 function prizeHole({ add, mat }) {
-  const { x, z, size, guardH } = HOLE, y = LOWER_TOP + 0.0065;
+  const { x, z, size, guardH } = HOLE, y = LOWER_TOP + 0.006;   // the floor's top
+  // the frame runs right out to the glass: the hole stops at the cabinet's inner line, 1.6 cm short of the
+  // front glass and 2.8 cm short of the side glass, and stopping there left visible gaps
+  const gx = -(W / 2 - 0.012), gz = ZF - 0.012;                 // left and front glass
+  const x0 = x - size / 2, x1 = x + size / 2, z0 = z - size / 2, z1 = z + size / 2;
   const acrylic = new THREE.MeshPhysicalMaterial({ color: 0xeaf4ff, roughness: 0.05, transparent: true, opacity: 0.28, envMapIntensity: 3, side: THREE.DoubleSide });
-  const back = add(new THREE.PlaneGeometry(size, guardH), acrylic, x, y + guardH / 2, z - size / 2);
-  const side = add(new THREE.PlaneGeometry(size, guardH), acrylic, x + size / 2, y + guardH / 2, z);
+  const back = add(new THREE.PlaneGeometry(x1 - gx, guardH), acrylic, (gx + x1) / 2, y + guardH / 2, z0);
+  const side = add(new THREE.PlaneGeometry(gz - z0, guardH), acrylic, x1, y + guardH / 2, (z0 + gz) / 2);
   side.rotation.y = Math.PI / 2;
   back.castShadow = side.castShadow = false;
-  // white lip round the opening, like the trim on the guard (a neon lip here read as a stray light)
-  const lip = 0.01;
-  for (const [w, d, dx, dz] of [[size, lip, 0, -size / 2 + lip / 2], [size, lip, 0, size / 2 - lip / 2],
-                                [lip, size, -size / 2 + lip / 2, 0], [lip, size, size / 2 - lip / 2, 0]])
-    add(box(w, 0.006, d), mat.trim, x + dx, y + 0.003, z + dz);
-  // white edge trim along the top of the guard
-  add(box(size, 0.006, 0.006), mat.trim, x, y + guardH, z - size / 2);
-  add(box(0.006, 0.006, size), mat.trim, x + size / 2, y + guardH, z);
-  add(box(0.006, guardH, 0.006), mat.trim, x + size / 2, y + guardH / 2, z - size / 2);
+  // white lip round the opening, like the trim on the guard (a neon lip here read as a stray light);
+  // the front and left ones widen to meet the glass
+  const lip = 0.01, T = 0.006;
+  // flush with the floor (same 6 mm slab, same top), so its front edge runs on from the floor's along the glass
+  const slab = (ax, bx, az, bz) => add(box(bx - ax, T, bz - az), mat.trim, (ax + bx) / 2, y - T / 2 + 0.0005, (az + bz) / 2);
+  slab(gx, x1, z0, z0 + lip);                // back
+  // front and left stop at the front-left post's inner faces, clear of its LED strip
+  slab(x0, x1, z1 - lip, gz);                // front, out to the glass
+  slab(gx, x0 + lip, z0 + lip, ZF - P);      // left, out to the glass
+  slab(x1 - lip, x1, z0 + lip, z1 - lip);    // right
+  // white edge trim along the top of the guard, and down its corner
+  add(box(x1 - gx + T / 2, T, T), mat.trim, (gx + x1 + T / 2) / 2, y + guardH, z0);
+  add(box(T, T, gz - z0 + T / 2), mat.trim, x1, y + guardH, (z0 - T / 2 + gz) / 2);
+  add(box(T, guardH, T), mat.trim, x1, y + guardH / 2, z0);
 }
 
+// returns the parts play.js moves: the claw's gantry and the pile's loose bear
 export function buildCraneCabinet(ctx) {
   walls(ctx);
   prizeHole(ctx);
-  gantry(ctx);
-  buildPile(ctx, LOWER_TOP + 0.006);
+  const claw = gantry(ctx);
+  const prize = buildPile(ctx, LOWER_TOP + 0.006);
   lights(ctx);
+  return { claw, prize };
 }

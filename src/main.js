@@ -57,7 +57,7 @@ async function start() {
   const machines = {};
   for (const [name, build] of Object.entries(BUILDERS)) {
     const m = machines[name] = createMachine(name, scene, floorLights, machineLights);
-    build(m.ctx);
+    m.play = build(m.ctx);   // the crane returns its play controller (crane/play.js)
     batchStatic(m.group);
   }
   buildSharedLights(scene);
@@ -67,10 +67,18 @@ async function start() {
   const camera = new THREE.OrthographicCamera(-1, 1, 1, -1, 0.1, LOOK.camDistance + 60);
   const target = new THREE.Vector3();
   const post = createPost(renderer, scene, camera);
+  // layers for post.js's split render: 1 = what the play moves, 2 = see-through (drawn after it, over it);
+  // lights on every layer, or a layer-filtered render would see a different set and recompile every shader
+  for (const r of machines.crane.play.movers) r.traverse(o => o.layers.set(1));
+  scene.traverse(o => {
+    if (o.isLight) o.layers.enableAll();
+    else if (o.material?.transparent && o.layers.mask === 1) o.layers.set(2);
+  });
   const startView = pick('view', VIEWS, 'front');            // ?view=parallel
   let machine = pick('machine', BUILDERS, 'vending');        // ?machine=crane
   const views = createViewController(VIEWS[startView], () => reducedMotion.matches ? 0 : LOOK.transitionMs);
 
+  const playEl = document.querySelector('.switch.play'), playButton = playEl.querySelector('button');
   let sceneDirty = true;
   function resize() {
     const a = innerWidth / innerHeight, h = Math.max(LOOK.viewHalfHeight, LOOK.viewMinHalfWidth / a);
@@ -104,6 +112,7 @@ async function start() {
     machine = name;
     for (const m of Object.values(machines)) m.setActive(m.name === name);
     post.setBloom(...(LOOK.bloom[name] ?? [LOOK.bloom.strength]));
+    playEl.hidden = !machines[name].play;
     renderer.shadowMap.needsUpdate = true;
     sceneDirty = true;
   }
@@ -130,11 +139,17 @@ async function start() {
   renderer.setAnimationLoop(now => {
     const fade = fadeLevel(now);
     const { pose, moving } = views.sample(now);
-    if (moving || sceneDirty) {           // the frame that lands on the end pose renders too
+    const play = machines.crane.play, playing = play.active;
+    if (moving || sceneDirty || playing) {   // the frame that lands on the end pose renders too
+      // a full frame takes ~0.1-0.2 s on an M1 (the plush fur, the area lights). While only the claw and bear
+      // move, the rest is drawn once and reused (post.js)
+      post.setSplit(playing && !moving && !sceneDirty);
       applyPose(pose);
+      play.update(now);
       post.renderScene();
       sceneDirty = moving;
     }
+    playButton.disabled = play.active;
     post.present(now, fade);
     statusEl.hidden = true;
   });
@@ -146,6 +161,8 @@ async function start() {
     sceneDirty = true;
     viewButtons.forEach(x => x.setAttribute('aria-pressed', x === b));
   }));
+  playButton.addEventListener('click', () => machines.crane.play.start(performance.now()));
+  if (params.has('playAt')) machines.crane.play.start(0, +params.get('playAt'));   // debug: ?playAt=6.4 freezes the play there
   const machineButtons = document.querySelectorAll('[data-machine]');
   machineButtons.forEach(x => x.setAttribute('aria-pressed', x.dataset.machine === machine));
   machineButtons.forEach(b => b.addEventListener('click', () => {

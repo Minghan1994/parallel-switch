@@ -10,10 +10,8 @@ import {
 
 export function createCraneMaterials() {
   return {
-    // pearl white: a thin iridescent film for the Y2K sheen
-    // pearl white with a faint film (stronger, it went muddy under the warm street lamp and flattened the shading)
-    body:   new THREE.MeshPhysicalMaterial({ color: BODY, roughness: 0.32, clearcoat: 0.5, clearcoatRoughness: 0.2,
-      iridescence: 0.12, iridescenceIOR: 1.5, iridescenceThicknessRange: [250, 600] }),
+    // white with a clear coat; no iridescent film: even faint, it tinted the white towards teal
+    body:   new THREE.MeshPhysicalMaterial({ color: BODY, roughness: 0.32, clearcoat: 0.5, clearcoatRoughness: 0.2 }),
     base:   std({ color: BODY, roughness: 0.45 }),
     seam:   std({ color: 0x6c6f73, roughness: 0.6 }),   // groove walls: the light can't get into a 3 mm slot
     pod:    new THREE.MeshPhysicalMaterial({ color: POD, roughness: 0.35, clearcoat: 0.6 }),
@@ -93,9 +91,6 @@ function sideSeamFrames(sx, y0, y1) {
 // its own across-seam axis (the outline's outward normal in the face).
 // service door round the coin box
 const SERVICE = { x0: X(410), x1: W / 2 - P - 0.024, y0: CASTER_H + BASE_H + 0.035, y1: Y(625), r: 0.012 };
-// the lower neon loop (lowerNeon) and the channel it sits in
-const NEON = { x0: -(W / 2 - P - 0.01), x1: W / 2 - P - 0.01, y0: CASTER_H + BASE_H + 0.02, y1: LOWER_TOP - 0.02, r: 0.03 };
-const CHANNEL = { width: 0.014, depth: 0.006 };   // a black slot the neon tubes sit in, R2 lips like the seams
 function ringFrames({ x0, x1, y0, y1, r }, steps = 6) {
   const ring = [], n = V(0, 0, 1);
   for (const [cx, cy, a0] of [[x1 - r, y1 - r, 0], [x0 + r, y1 - r, Math.PI / 2], [x0 + r, y0 + r, Math.PI], [x1 - r, y0 + r, 1.5 * Math.PI]])
@@ -123,8 +118,6 @@ function shell({ add, mat, root }) {
   const cut = (geo, g = groove) => { body = ev.evaluate(body, new Brush(geo, g), SUBTRACTION); };
   for (const sx of [-1, 1]) cut(sweep(prof, sideSeamFrames(sx, CASTER_H + BASE_H, LOWER_TOP), V(0, 0, 1), false));
   cut(sweep(prof, ringFrames(SERVICE), V(1, 0, 0), true));
-  const channel = seamProfile(CHANNEL), black = [mat.body, mat.black];
-  cut(sweep(channel, ringFrames(NEON, 10), V(1, 0, 0), true), black);
   body.castShadow = body.receiveShadow = true;
   root.add(body);
   add(slab(W, D, MARQUEE_H, P), mat.body, 0, CAB_TOP + MARQUEE_H / 2, 0);
@@ -264,11 +257,6 @@ function coinParts({ add, mat }) {
   add(box(0.05, 0.02, 0.004), std({ color: 0xc8361e, roughness: 0.4 }), cx, cy - 0.0515, ZF + 0.019);
 }
 
-function lowerNeon({ add, mat }) {
-  const { x0, x1, y0, y1, r } = NEON;   // sunk into its channel: the tube's front stands 3 mm proud
-  noShadow(add(neonLoop(x1 - x0, y1 - y0, r), mat.neonCyan, (x0 + x1) / 2, (y0 + y1) / 2, ZF - 0.001));
-}
-
 // swivel casters, all grey-white: off-white wheels with grey hubs in a light grey fork, set near the corners and swung at an angle,
 // so they read against the dark floor in both views (dark rubber wheels tucked underneath vanished)
 function casters({ add, mat, root }) {
@@ -300,7 +288,6 @@ export function buildCraneBody(ctx) {
   ledge(ctx);
   chute(ctx);
   coinParts(ctx);
-  lowerNeon(ctx);
   casters(ctx);
   buildCraneDecals(ctx);
 }

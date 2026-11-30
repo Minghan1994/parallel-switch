@@ -72,7 +72,7 @@ export function buildCraneDecals({ add }) {
   // Each one sits a hair further out than the one it overlaps, so they don't z-fight.
   const F = ZF + 0.001, F2 = ZF + 0.0016;
   // sizes mixed on purpose: a couple of big ones, the rest small, and tiny fillers.
-  // All inside the panel between the prize door frame, the service door seam, the neon channel and the pod
+  // All inside the panel between the prize door frame, the service door seam, the body edges and the pod
   // (x -0.12..0.236, y 0.115..0.515, allowing for the ±0.25 rad tilt) or inside the service door, so none bridges a parting line
   s('sBear', 0.115, -0.04, 0.39, F);
   s('sBunny', 0.05, -0.085, 0.27, F2);

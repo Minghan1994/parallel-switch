@@ -29,4 +29,4 @@ BAY.shaft = [HOLE.x - HOLE.size / 2, HOLE.x + HOLE.size / 2, BAY.cavity[3] - 0.0
              HOLE.z - HOLE.size / 2, HOLE.z + HOLE.size / 2];
 
 // palette: pearl white body, cyan and pink neon, dark control pod
-export const BODY = 0xf1f2f0, CYAN = 0x3fe6ff, PINK = 0xff5fc4, POD = 0x1a2029, CREAM = 0xfff2d6;
+export const BODY = 0xfaeff0, CYAN = 0x3fe6ff, PINK = 0xff5fc4, POD = 0x1a2029, CREAM = 0xfff2d6;

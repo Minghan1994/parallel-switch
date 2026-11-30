@@ -12,8 +12,13 @@
     display: flex; padding: 4px; gap: 4px; background: #16161a; border: 1px solid #ffffff1a; border-radius: 999px;
   }
   .switch.machine { left: calc(20px + env(safe-area-inset-left)); transform: none; }
+  .switch.play { left: auto; right: calc(20px + env(safe-area-inset-right)); transform: none; }
+  .switch[hidden] { display: none; }
   /* narrow screens: the centred view switch would run into it, so it moves to the top right */
-  @media (max-width: 560px) { .switch.view { left: auto; right: calc(20px + env(safe-area-inset-right)); transform: none; } }
+  @media (max-width: 560px) {
+    .switch.view { left: auto; right: calc(20px + env(safe-area-inset-right)); transform: none; }
+    .switch.play { top: calc(88px + env(safe-area-inset-top)); }   /* under the view switch */
+  }
   .switch.machine button { display: grid; place-items: center; padding: 6px 16px; }
   .switch svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
   .switch button {
@@ -21,6 +26,8 @@
     background: transparent; color: #999; cursor: pointer;
   }
   .switch button[aria-pressed="true"] { background: #f2f2f2; color: #111; }
+  .switch.play button { color: #f2f2f2; }
+  .switch button:disabled { opacity: 0.4; cursor: default; }
   @media (pointer: coarse) { .switch button { font-size: 16px; min-height: 44px; padding: 10px 22px; } }   /* finger-size targets */
   .switch button:focus-visible { outline: 2px solid #f2f2f2; outline-offset: 2px; }
   #status { position: fixed; inset: 0; display: grid; place-items: center; color: #777; font-size: 14px; }
@@ -48,6 +55,9 @@
     <button data-machine="crane" aria-pressed="false" aria-label="Claw crane" title="Claw crane">
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 3h16M12 3v5"/><rect x="9.5" y="8" width="5" height="3" rx="1"/><path d="M10.5 11 7 15l2.5 4M13.5 11l3.5 4-2.5 4M12 11v6"/><path d="M5 21.5h14"/></svg>
     </button>
+  </div>
+  <div class="switch play" hidden>
+    <button type="button" aria-label="Play the claw crane" title="Play">Play</button>
   </div>
   <div id="status" role="status">Loading…</div>
 
